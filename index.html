@@ -2,1189 +2,855 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>8-Bit ROM to Scratch Converter</title>
-
-  <!-- Correct JSZip library -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #ef4444;
-      --scratch: #f59e0b;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      padding: 2rem 1rem;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 850px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 2rem;
-      box-shadow: 0 10px 25px #0006;
-    }
-
-    h1 {
-      margin-top: 0;
-      font-size: 1.6rem;
-    }
-
-    .sub {
-      color: var(--muted);
-      margin-bottom: 1.5rem;
-    }
-
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 10px;
-      padding: 2.5rem 1rem;
-      text-align: center;
-      cursor: pointer;
-      transition: .2s;
-    }
-
-    .dropzone:hover,
-    .dropzone.dragover {
-      border-color: var(--accent);
-      background: #ef444414;
-    }
-
-    input[type=file] {
-      display: none;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
-
-    .card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: .85rem;
-    }
-
-    .card span {
-      display: block;
-      color: var(--muted);
-      font-size: .75rem;
-      text-transform: uppercase;
-    }
-
-    .card strong {
-      display: block;
-      margin-top: .3rem;
-      font-size: 1.05rem;
-      overflow-wrap: anywhere;
-    }
-
-    .preview-wrap {
-      display: none;
-      margin-top: 1.5rem;
-      gap: 1.5rem;
-      align-items: flex-start;
-      flex-wrap: wrap;
-    }
-
-    canvas {
-      background: #000;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      image-rendering: pixelated;
-      width: 256px;
-      height: 256px;
-    }
-
-    .controls {
-      flex: 1;
-      min-width: 240px;
-    }
-
-    label {
-      display: block;
-      font-size: .85rem;
-      color: var(--muted);
-      margin-bottom: .35rem;
-    }
-
-    select, button {
-      width: 100%;
-      padding: .75rem 1rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: .95rem;
-      margin-bottom: 1rem;
-    }
-
-    select {
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    button {
-      background: var(--scratch);
-      color: #0f172a;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-    }
-
-    button:hover {
-      filter: brightness(1.08);
-    }
-
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .log {
-      margin-top: 1rem;
-      background: #020617;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: .75rem;
-      font-family: monospace;
-      font-size: .8rem;
-      color: #38bdf8;
-      max-height: 180px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-    }
-
-    .notice {
-      color: var(--muted);
-      font-size: .8rem;
-      line-height: 1.5;
-      margin-top: .5rem;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Console ROM to Scratch Converter</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root {
+  --bg:#0f172a; --panel:#1e293b; --border:#334155;
+  --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8;
+  --scratch:#f59e0b; --error:#f87171;
+}
+* { box-sizing:border-box; font-family:system-ui,sans-serif; }
+body {
+  margin:0; padding:2rem 1rem; min-height:100vh;
+  background:var(--bg); color:var(--text);
+  display:flex; justify-content:center;
+}
+.container {
+  width:100%; max-width:850px; padding:2rem;
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:14px; box-shadow:0 10px 30px #0005;
+}
+h1 { margin:0 0 .5rem; font-size:1.6rem; }
+.subtitle { color:var(--muted); margin:0 0 1.5rem; line-height:1.5; }
+.dropzone {
+  border:2px dashed var(--border); border-radius:10px;
+  padding:2.5rem 1rem; text-align:center; cursor:pointer;
+  transition:.2s;
+}
+.dropzone:hover,.dropzone.dragover {
+  border-color:var(--accent); background:#38bdf811;
+}
+input[type=file] { display:none; }
+.system-row {
+  display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem;
+}
+.system-row label { flex:1; min-width:200px; }
+label {
+  display:block; color:var(--muted); font-size:.85rem;
+  margin-bottom:.4rem;
+}
+select,button {
+  width:100%; padding:.8rem; border-radius:8px;
+  border:1px solid var(--border); font-size:.95rem;
+}
+select { background:var(--bg); color:var(--text); }
+button {
+  background:var(--scratch); color:#111827; border:0;
+  font-weight:700; cursor:pointer;
+}
+button:hover { filter:brightness(1.08); }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:1rem; margin-top:1.5rem;
+}
+.card {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:.85rem; min-width:0;
+}
+.card span {
+  display:block; color:var(--muted); font-size:.72rem;
+  text-transform:uppercase;
+}
+.card strong {
+  display:block; margin-top:.3rem; font-size:1.05rem;
+  overflow-wrap:anywhere;
+}
+.preview-wrap {
+  display:none; gap:1.5rem; align-items:flex-start;
+  flex-wrap:wrap; margin-top:1.5rem;
+}
+canvas {
+  display:block; width:256px; height:256px;
+  background:#000; border:1px solid var(--border);
+  border-radius:6px; image-rendering:pixelated;
+}
+.controls { flex:1; min-width:230px; }
+.controls button { margin-top:.5rem; }
+.log {
+  margin-top:1rem; padding:.8rem; border-radius:8px;
+  background:#020617; border:1px solid var(--border);
+  color:#38bdf8; font: .8rem/1.5 monospace;
+  max-height:190px; overflow:auto; white-space:pre-wrap;
+}
+.note {
+  margin-top:1rem; color:var(--muted); font-size:.85rem;
+  line-height:1.5;
+}
+.status-error { color:var(--error); }
+</style>
 </head>
-
 <body>
 <div class="container">
-
-  <h1>8-Bit ROM → Scratch Converter</h1>
-
-  <p class="sub">
-    Import NES and Sega Master System ROMs and generate
-    Scratch 3.0 projects containing ROM data and CPU harnesses.
+  <h1>Console ROM → Scratch Converter</h1>
+  <p class="subtitle">
+    Import NES 2.0 / iNES and Sega Master System ROMs,
+    inspect their metadata, preview graphics, and package
+    ROM data into a Scratch 3.0 project.
   </p>
 
+  <div class="system-row">
+    <label>
+      Console
+      <select id="systemSelect">
+        <option value="auto">Automatic detection</option>
+        <option value="nes">Nintendo Entertainment System</option>
+        <option value="sms">Sega Master System</option>
+      </select>
+    </label>
+  </div>
+
   <div class="dropzone" id="dropzone">
-    <strong>Click to select a ROM</strong>
-    <br>
+    <strong>Click to choose a ROM</strong><br>
     or drag and drop a .nes or .sms file here
     <input type="file" id="fileInput" accept=".nes,.sms">
   </div>
 
-  <div class="grid hidden" id="stats">
-    <div class="card">
-      <span>System</span>
-      <strong id="statSystem">-</strong>
-    </div>
-    <div class="card">
-      <span>ROM Size</span>
-      <strong id="statSize">-</strong>
-    </div>
-    <div class="card">
-      <span>CPU</span>
-      <strong id="statCPU">-</strong>
-    </div>
-    <div class="card">
-      <span>Mapper / Header</span>
-      <strong id="statMapper">-</strong>
-    </div>
-    <div class="card">
-      <span>Graphics Data</span>
-      <strong id="statGraphics">-</strong>
-    </div>
+  <div class="grid" id="stats" style="display:none">
+    <div class="card"><span>Console</span><strong id="statSystem">-</strong></div>
+    <div class="card"><span>Format</span><strong id="statFormat">-</strong></div>
+    <div class="card"><span>Mapper</span><strong id="statMapper">-</strong></div>
+    <div class="card"><span>PRG ROM</span><strong id="statPrg">-</strong></div>
+    <div class="card"><span>Graphics</span><strong id="statChr">-</strong></div>
+    <div class="card"><span>Extra info</span><strong id="statExtra">-</strong></div>
   </div>
 
   <div class="preview-wrap" id="previewWrap">
-
-    <div id="chrPreview">
-      <label>NES CHR Pattern Table</label>
-      <canvas id="chrCanvas" width="128" height="128"></canvas>
+    <div>
+      <label id="previewLabel">Graphics preview</label>
+      <canvas id="graphicsCanvas" width="128" height="128"></canvas>
     </div>
-
     <div class="controls">
-
-      <label for="systemSelect">Console</label>
-      <select id="systemSelect">
-        <option value="auto">Automatic Detection</option>
-        <option value="nes">Nintendo Entertainment System</option>
-        <option value="sms">Sega Master System</option>
-      </select>
-
-      <label for="modeSelect">Generation Mode</label>
+      <label for="modeSelect">Scratch project mode</label>
       <select id="modeSelect">
-        <option value="emu">CPU Harness + ROM Data</option>
-        <option value="data">ROM Data + Graphics Assets</option>
+        <option value="emu">CPU Fetch Harness + ROM Data</option>
+        <option value="graphics">Graphics Preview + ROM Data</option>
       </select>
-
-      <button id="buildBtn">Generate .sb3 Project</button>
-
-      <div class="log" id="logBox">Ready.</div>
-
-      <p class="notice">
-        CPU harnesses provide instruction fetching and register
-        initialization. They are not complete console emulators.
-        Use TurboWarp for larger projects.
-      </p>
+      <button id="buildBtn" disabled>Build and Download .sb3</button>
+      <div class="log" id="logBox">Ready. Select a ROM to begin.</div>
     </div>
   </div>
+
+  <p class="note">
+    The CPU Fetch Harness is a development scaffold, not a complete
+    emulator. NES 2.0 metadata and ROM sections are parsed, and
+    Master System ROMs are recognized and packaged. Full game
+    execution requires CPU instructions, console memory mapping,
+    graphics, input, and sound emulation.
+  </p>
 </div>
 
 <script>
 "use strict";
 
-const dropzone = document.getElementById("dropzone");
-const fileInput = document.getElementById("fileInput");
-const logBox = document.getElementById("logBox");
-const chrCanvas = document.getElementById("chrCanvas");
-const ctx = chrCanvas.getContext("2d");
-
+const $ = id => document.getElementById(id);
+const dropzone = $("dropzone");
+const fileInput = $("fileInput");
+const canvas = $("graphicsCanvas");
+const ctx = canvas.getContext("2d");
 let parsedRom = null;
 
 function log(message) {
-  logBox.textContent += "\n> " + message;
-  logBox.scrollTop = logBox.scrollHeight;
+  $("logBox").textContent += "\n> " + message;
+  $("logBox").scrollTop = $("logBox").scrollHeight;
 }
 
-function resetLog() {
-  logBox.textContent = "Ready.";
+function setStats(rom) {
+  $("stats").style.display = "grid";
+  $("previewWrap").style.display = "flex";
+  $("statSystem").textContent = rom.system;
+  $("statFormat").textContent = rom.format;
+  $("statMapper").textContent = rom.mapper ?? "N/A";
+  $("statPrg").textContent = formatBytes(rom.prgData.length);
+  $("statChr").textContent = formatBytes(rom.graphicsData.length);
+  $("statExtra").textContent = rom.extraInfo || "None";
+  $("previewLabel").textContent =
+    rom.system === "NES" ? "NES CHR Pattern Table" : "Master System Tile Preview";
+  $("buildBtn").disabled = false;
 }
 
 function formatBytes(bytes) {
-  if (bytes < 1024) return bytes + " B";
-  if (bytes < 1024 * 1024)
-    return (bytes / 1024).toFixed(2) + " KB";
-  return (bytes / 1048576).toFixed(2) + " MB";
+  if (bytes >= 1024 * 1024) return (bytes / 1048576).toFixed(2) + " MB";
+  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return bytes + " bytes";
 }
 
-/* -------------------------------------------------------
-   MD5 ASSET HASHING
-------------------------------------------------------- */
+function safeName(name) {
+  return name.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_") || "ROM";
+}
+
+/* ---------------- MD5 FOR SCRATCH ASSETS ---------------- */
 
 function md5(bytes) {
-  function toWords(input) {
-    const l = input.length;
-    const n = (((l + 8) >>> 6) + 1) * 16;
-    const w = new Uint32Array(n);
-
-    for (let i = 0; i < l; i++) {
-      w[i >> 2] |= input[i] << ((i % 4) * 8);
+  function words(input) {
+    const len = input.length;
+    const count = (((len + 8) >>> 6) + 1) * 16;
+    const output = new Uint32Array(count);
+    for (let i = 0; i < len; i++) {
+      output[i >> 2] |= input[i] << ((i % 4) * 8);
     }
-
-    w[l >> 2] |= 0x80 << ((l % 4) * 8);
-    w[n - 2] = l * 8;
-
-    return w;
+    output[len >> 2] |= 0x80 << ((len % 4) * 8);
+    output[count - 2] = len * 8;
+    return output;
   }
 
-  const add = (x, y) => (x + y) >>> 0;
-  const rol = (v, s) =>
-    ((v << s) | (v >>> (32 - s))) >>> 0;
+  const add = (a,b) => (a+b) >>> 0;
+  const rol = (v,s) => (v << s | v >>> (32-s)) >>> 0;
+  const cmn = (q,a,b,x,s,t) => add(rol(add(add(a,q),add(x,t)),s),b);
+  const ff = (a,b,c,d,x,s,t) => cmn((b&c)|(~b&d),a,b,x,s,t);
+  const gg = (a,b,c,d,x,s,t) => cmn((b&d)|(c&~d),a,b,x,s,t);
+  const hh = (a,b,c,d,x,s,t) => cmn(b^c^d,a,b,x,s,t);
+  const ii = (a,b,c,d,x,s,t) => cmn(c^(b|~d),a,b,x,s,t);
 
-  const cmn = (q, a, b, x, s, t) =>
-    add(rol(add(add(a, q), add(x, t)), s), b);
+  const x = words(bytes);
+  let a=1732584193,b=-271733879,c=-1732584194,d=271733878;
 
-  const ff = (a,b,c,d,x,s,t) =>
-    cmn((b & c) | (~b & d),a,b,x,s,t);
+  for (let i=0; i<x.length; i+=16) {
+    const oa=a,ob=b,oc=c,od=d;
+    a=ff(a,b,c,d,x[i],7,-680876936); d=ff(d,a,b,c,x[i+1],12,-389564586);
+    c=ff(c,d,a,b,x[i+2],17,606105819); b=ff(b,c,d,a,x[i+3],22,-1044525330);
+    a=ff(a,b,c,d,x[i+4],7,-176418897); d=ff(d,a,b,c,x[i+5],12,1200080426);
+    c=ff(c,d,a,b,x[i+6],17,-1473231341); b=ff(b,c,d,a,x[i+7],22,-45705983);
+    a=ff(a,b,c,d,x[i+8],7,1770035416); d=ff(d,a,b,c,x[i+9],12,-1958414417);
+    c=ff(c,d,a,b,x[i+10],17,-42063); b=ff(b,c,d,a,x[i+11],22,-1990404162);
+    a=ff(a,b,c,d,x[i+12],7,1804603682); d=ff(d,a,b,c,x[i+13],12,-40341101);
+    c=ff(c,d,a,b,x[i+14],17,-1502002290); b=ff(b,c,d,a,x[i+15],22,1236535329);
 
-  const gg = (a,b,c,d,x,s,t) =>
-    cmn((b & d) | (c & ~d),a,b,x,s,t);
+    a=gg(a,b,c,d,x[i+1],5,-165796510); d=gg(d,a,b,c,x[i+6],9,-1069501632);
+    c=gg(c,d,a,b,x[i+11],14,643717713); b=gg(b,c,d,a,x[i],20,-373897302);
+    a=gg(a,b,c,d,x[i+5],5,-701558691); d=gg(d,a,b,c,x[i+10],9,38016083);
+    c=gg(c,d,a,b,x[i+15],14,-660478335); b=gg(b,c,d,a,x[i+4],20,-405537848);
+    a=gg(a,b,c,d,x[i+9],5,568446438); d=gg(d,a,b,c,x[i+14],9,-1019803690);
+    c=gg(c,d,a,b,x[i+3],14,-187363961); b=gg(b,c,d,a,x[i+8],20,1163531501);
+    a=gg(a,b,c,d,x[i+13],5,-1444681467); d=gg(d,a,b,c,x[i+2],9,-51403784);
+    c=gg(c,d,a,b,x[i+7],14,1735328473); b=gg(b,c,d,a,x[i+12],20,-1926607734);
 
-  const hh = (a,b,c,d,x,s,t) =>
-    cmn(b ^ c ^ d,a,b,x,s,t);
+    a=hh(a,b,c,d,x[i+5],4,-378558); d=hh(d,a,b,c,x[i+8],11,-2022574463);
+    c=hh(c,d,a,b,x[i+11],16,1839030562); b=hh(b,c,d,a,x[i+14],23,-35309556);
+    a=hh(a,b,c,d,x[i+1],4,-1530992060); d=hh(d,a,b,c,x[i+4],11,1272893353);
+    c=hh(c,d,a,b,x[i+7],16,-155497632); b=hh(b,c,d,a,x[i+10],23,-1094730640);
+    a=hh(a,b,c,d,x[i+13],4,681279174); d=hh(d,a,b,c,x[i],11,-358537222);
+    c=hh(c,d,a,b,x[i+3],16,-722521979); b=hh(b,c,d,a,x[i+6],23,76029189);
+    a=hh(a,b,c,d,x[i+9],4,-640364487); d=hh(d,a,b,c,x[i+12],11,-421815835);
+    c=hh(c,d,a,b,x[i+15],16,530742520); b=hh(b,c,d,a,x[i+2],23,-995338651);
 
-  const ii = (a,b,c,d,x,s,t) =>
-    cmn(c ^ (b | ~d),a,b,x,s,t);
+    a=ii(a,b,c,d,x[i],6,-198630844); d=ii(d,a,b,c,x[i+7],10,1126891415);
+    c=ii(c,d,a,b,x[i+14],15,-1416354905); b=ii(b,c,d,a,x[i+5],21,-57434055);
+    a=ii(a,b,c,d,x[i+12],6,1700485571); d=ii(d,a,b,c,x[i+3],10,-1894986606);
+    c=ii(c,d,a,b,x[i+10],15,-1051523); b=ii(b,c,d,a,x[i+1],21,-2054922799);
+    a=ii(a,b,c,d,x[i+8],6,1873313359); d=ii(d,a,b,c,x[i+15],10,-30611744);
+    c=ii(c,d,a,b,x[i+6],15,-1560198380); b=ii(b,c,d,a,x[i+13],21,1309151649);
+    a=ii(a,b,c,d,x[i+4],6,-145523070); d=ii(d,a,b,c,x[i+11],10,-1120210379);
+    c=ii(c,d,a,b,x[i+2],15,718787259); b=ii(b,c,d,a,x[i+9],21,-343485551);
 
-  const x = toWords(bytes);
-
-  let a = 1732584193;
-  let b = -271733879;
-  let c = -1732584194;
-  let d = 271733878;
-
-  for (let i = 0; i < x.length; i += 16) {
-    const oa = a, ob = b, oc = c, od = d;
-
-    a=ff(a,b,c,d,x[i],7,-680876936);
-    d=ff(d,a,b,c,x[i+1],12,-389564586);
-    c=ff(c,d,a,b,x[i+2],17,606105819);
-    b=ff(b,c,d,a,x[i+3],22,-1044525330);
-    a=ff(a,b,c,d,x[i+4],7,-176418897);
-    d=ff(d,a,b,c,x[i+5],12,1200080426);
-    c=ff(c,d,a,b,x[i+6],17,-1473231341);
-    b=ff(b,c,d,a,x[i+7],22,-45705983);
-    a=ff(a,b,c,d,x[i+8],7,1770035416);
-    d=ff(d,a,b,c,x[i+9],12,-1958414417);
-    c=ff(c,d,a,b,x[i+10],17,-42063);
-    b=ff(b,c,d,a,x[i+11],22,-1990404162);
-    a=ff(a,b,c,d,x[i+12],7,1804603682);
-    d=ff(d,a,b,c,x[i+13],12,-40341101);
-    c=ff(c,d,a,b,x[i+14],17,-1502002290);
-    b=ff(b,c,d,a,x[i+15],22,1236535329);
-
-    a=gg(a,b,c,d,x[i+1],5,-165796510);
-    d=gg(d,a,b,c,x[i+6],9,-1069501632);
-    c=gg(c,d,a,b,x[i+11],14,643717713);
-    b=gg(b,c,d,a,x[i],20,-373897302);
-    a=gg(a,b,c,d,x[i+5],5,-701558691);
-    d=gg(d,a,b,c,x[i+10],9,38016083);
-    c=gg(c,d,a,b,x[i+15],14,-660478335);
-    b=gg(b,c,d,a,x[i+4],20,-405537848);
-    a=gg(a,b,c,d,x[i+9],5,568446438);
-    d=gg(d,a,b,c,x[i+14],9,-1019803690);
-    c=gg(c,d,a,b,x[i+3],14,-187363961);
-    b=gg(b,c,d,a,x[i+8],20,1163531501);
-    a=gg(a,b,c,d,x[i+13],5,-1444681467);
-    d=gg(d,a,b,c,x[i+2],9,-51403784);
-    c=gg(c,d,a,b,x[i+7],14,1735328473);
-    b=gg(b,c,d,a,x[i+12],20,-1926607734);
-
-    a=hh(a,b,c,d,x[i+5],4,-378558);
-    d=hh(d,a,b,c,x[i+8],11,-2022574463);
-    c=hh(c,d,a,b,x[i+11],16,1839030562);
-    b=hh(b,c,d,a,x[i+14],23,-35309556);
-    a=hh(a,b,c,d,x[i+1],4,-1530992060);
-    d=hh(d,a,b,c,x[i+4],11,1272893353);
-    c=hh(c,d,a,b,x[i+7],16,-155497632);
-    b=hh(b,c,d,a,x[i+10],23,-1094730640);
-    a=hh(a,b,c,d,x[i+13],4,681279174);
-    d=hh(d,a,b,c,x[i],11,-358537222);
-    c=hh(c,d,a,b,x[i+3],16,-722521979);
-    b=hh(b,c,d,a,x[i+6],23,76029189);
-    a=hh(a,b,c,d,x[i+9],4,-640364487);
-    d=hh(d,a,b,c,x[i+12],11,-421815835);
-    c=hh(c,d,a,b,x[i+15],16,530742520);
-    b=hh(b,c,d,a,x[i+2],23,-995338651);
-
-    a=ii(a,b,c,d,x[i],6,-198630844);
-    d=ii(d,a,b,c,x[i+7],10,1126891415);
-    c=ii(c,d,a,b,x[i+14],15,-1416354905);
-    b=ii(b,c,d,a,x[i+5],21,-57434055);
-    a=ii(a,b,c,d,x[i+12],6,1700485571);
-    d=ii(d,a,b,c,x[i+3],10,-1894986606);
-    c=ii(c,d,a,b,x[i+10],15,-1051523);
-    b=ii(b,c,d,a,x[i+1],21,-2054922799);
-    a=ii(a,b,c,d,x[i+8],6,1873313359);
-    d=ii(d,a,b,c,x[i+15],10,-30611744);
-    c=ii(c,d,a,b,x[i+6],15,-1560198380);
-    b=ii(b,c,d,a,x[i+13],21,1309151649);
-    a=ii(a,b,c,d,x[i+4],6,-145523070);
-    d=ii(d,a,b,c,x[i+11],10,-1120210379);
-    c=ii(c,d,a,b,x[i+2],15,718787259);
-    b=ii(b,c,d,a,x[i+9],21,-343485551);
-
-    a=add(a,oa);
-    b=add(b,ob);
-    c=add(c,oc);
-    d=add(d,od);
+    a=add(a,oa); b=add(b,ob); c=add(c,oc); d=add(d,od);
   }
 
   return [a,b,c,d].map(v => {
-    let hex = "";
-    for (let i=0;i<4;i++) {
-      hex += ((v >>> (i*8)) & 255)
-        .toString(16).padStart(2,"0");
-    }
-    return hex;
+    let h="";
+    for(let i=0;i<4;i++) h+=((v >>> (i*8))&255).toString(16).padStart(2,"0");
+    return h;
   }).join("");
 }
 
-/* -------------------------------------------------------
-   FILE INPUT
-------------------------------------------------------- */
+/* ---------------- FILE HANDLING ---------------- */
 
 dropzone.addEventListener("click", () => fileInput.click());
-
 dropzone.addEventListener("dragover", e => {
   e.preventDefault();
   dropzone.classList.add("dragover");
 });
-
-dropzone.addEventListener("dragleave", () => {
-  dropzone.classList.remove("dragover");
-});
-
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
 dropzone.addEventListener("drop", e => {
   e.preventDefault();
   dropzone.classList.remove("dragover");
-
-  if (e.dataTransfer.files[0]) {
-    handleFile(e.dataTransfer.files[0]);
-  }
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
 });
-
 fileInput.addEventListener("change", e => {
   if (e.target.files[0]) handleFile(e.target.files[0]);
 });
 
-document.getElementById("systemSelect")
-  .addEventListener("change", () => {
-    if (parsedRom) {
-      log("System selection changed. Reload the ROM to reparse it.");
+async function handleFile(file) {
+  try {
+    $("buildBtn").disabled = true;
+    parsedRom = null;
+    $("logBox").textContent = "Reading " + file.name + "...";
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const choice = $("systemSelect").value;
+    let system = choice;
+
+    if (system === "auto") {
+      if (isNES(bytes)) system = "nes";
+      else system = "sms";
     }
-  });
 
-/* -------------------------------------------------------
-   NES PARSER
-------------------------------------------------------- */
+    let rom;
+    if (system === "nes") rom = parseNES(bytes,file.name);
+    else rom = parseSMS(bytes,file.name);
 
-function parseNES(bytes, name) {
-  if (
-    bytes.length < 16 ||
-    bytes[0] !== 0x4E ||
-    bytes[1] !== 0x45 ||
-    bytes[2] !== 0x53 ||
-    bytes[3] !== 0x1A
-  ) {
-    throw new Error("Invalid iNES header.");
+    parsedRom = rom;
+    renderGraphics(rom);
+    setStats(rom);
+    log("Loaded " + file.name);
+    log("Console: " + rom.system + " | Format: " + rom.format);
+    log("PRG data: " + rom.prgData.length + " bytes");
+    log("Graphics data: " + rom.graphicsData.length + " bytes");
+  } catch (error) {
+    parsedRom = null;
+    $("buildBtn").disabled = true;
+    log("ERROR: " + error.message);
+    alert("Could not load ROM:\n" + error.message);
   }
+}
+
+function isNES(bytes) {
+  return bytes.length >= 16 &&
+    bytes[0] === 0x4E && bytes[1] === 0x45 &&
+    bytes[2] === 0x53 && bytes[3] === 0x1A;
+}
+
+/* ---------------- NES / NES 2.0 PARSER ---------------- */
+
+function parseNES(bytes,fileName) {
+  if (!isNES(bytes)) throw new Error("Invalid NES header.");
 
   const flags6 = bytes[6];
   const flags7 = bytes[7];
-
   const nes2 = (flags7 & 0x0C) === 0x08;
+  const hasTrainer = (flags6 & 0x04) !== 0;
+  const headerSize = 16;
+  const trainerSize = hasTrainer ? 512 : 0;
+
+  let mapper;
+  let submapper = 0;
+  let prgSize;
+  let chrSize;
+  let format;
 
   if (nes2) {
+    format = "NES 2.0";
+    mapper =
+      (flags6 >> 4) |
+      (flags7 & 0xF0) |
+      ((bytes[8] & 0x0F) << 8);
+    submapper = bytes[8] >> 4;
+
+    function decodeRomSize(lsb,msNibble,unit) {
+      if (msNibble === 0x0F) {
+        const exponent = lsb >>> 2;
+        const multiplier = (lsb & 3) * 2 + 1;
+        return Math.pow(2,exponent) * multiplier;
+      }
+      const count = (msNibble << 8) | lsb;
+      return count * unit;
+    }
+
+    prgSize = decodeRomSize(bytes[4],bytes[9] & 0x0F,16384);
+    chrSize = decodeRomSize(bytes[5],bytes[9] >> 4,8192);
+  } else {
+    format = "iNES 1.0";
+    mapper = (flags7 & 0xF0) | (flags6 >> 4);
+    prgSize = bytes[4] * 16384;
+    chrSize = bytes[5] * 8192;
+  }
+
+  if (!Number.isSafeInteger(prgSize) ||
+      !Number.isSafeInteger(chrSize) ||
+      prgSize <= 0) {
+    throw new Error("Invalid or unsupported NES ROM size.");
+  }
+
+  const prgStart = headerSize + trainerSize;
+  const chrStart = prgStart + prgSize;
+  const requiredSize = chrStart + chrSize;
+
+  if (bytes.length < requiredSize) {
     throw new Error(
-      "NES 2.0 ROMs are not supported by this parser yet."
+      "ROM is truncated. Expected at least " +
+      requiredSize + " bytes, found " + bytes.length + "."
     );
   }
 
-  const prgBanks = bytes[4];
-  const chrBanks = bytes[5];
-
-  if (prgBanks === 0) {
-    throw new Error("ROM has no PRG-ROM.");
-  }
-
-  const mapper = (flags7 & 0xF0) | (flags6 >> 4);
-  const trainer = (flags6 & 4) !== 0;
-  const fourScreen = (flags6 & 8) !== 0;
-
-  const headerSize = 16 + (trainer ? 512 : 0);
-  const prgSize = prgBanks * 16384;
-  const chrSize = chrBanks * 8192;
-
-  if (bytes.length < headerSize + prgSize + chrSize) {
-    throw new Error("NES ROM is truncated or incomplete.");
-  }
-
-  const prgData = bytes.slice(
-    headerSize,
-    headerSize + prgSize
-  );
-
+  const prgData = bytes.slice(prgStart,chrStart);
   const chrData = chrSize
-    ? bytes.slice(headerSize + prgSize,
-                  headerSize + prgSize + chrSize)
+    ? bytes.slice(chrStart,requiredSize)
     : new Uint8Array(8192);
 
-  const resetLo = prgData[prgData.length - 4];
-  const resetHi = prgData[prgData.length - 3];
+  const mirroring = (flags6 & 0x08)
+    ? "Four-screen"
+    : ((flags6 & 1) ? "Vertical" : "Horizontal");
+
+  let prgRam = 0;
+  let chrRam = 0;
+  let timing = "Unknown";
+
+  if (nes2) {
+    function ramSize(shift) {
+      return shift === 0 ? 0 : 64 * Math.pow(2,shift);
+    }
+    prgRam = ramSize(bytes[10] & 0x0F);
+    chrRam = ramSize(bytes[11] >> 4);
+    const timingValues = ["NTSC","PAL","Multi-region","Dendy"];
+    timing = timingValues[bytes[12] & 3];
+  }
+
+  const resetLo = prgData[prgData.length - 4] || 0;
+  const resetHi = prgData[prgData.length - 3] || 0;
+  const resetVector = (resetHi << 8) | resetLo;
 
   return {
-    system: "NES",
-    name,
-    cpu: "6502",
+    system:"NES",
+    format,
+    name:safeName(fileName),
     mapper,
+    submapper,
     prgData,
-    graphicsData: chrData,
-    graphicsName: chrSize ? "CHR-ROM" : "CHR-RAM",
-    resetVector: (resetHi << 8) | resetLo,
-    registers: {
-      A: 0, X: 0, Y: 0, SP: 253,
-      PC: (resetHi << 8) | resetLo
-    },
-    metadata: {
-      mirroring: fourScreen
-        ? "Four-screen"
-        : (flags6 & 1) ? "Vertical" : "Horizontal",
-      prgBanks,
-      chrBanks,
-      trainer,
-      resetVector: (resetHi << 8) | resetLo
+    graphicsData:chrData,
+    resetVector,
+    mirroring,
+    extraInfo:
+      "Sub " + submapper + " / " + timing,
+    metadata:{
+      prgSize,chrSize,prgRam,chrRam,timing,
+      hasTrainer,mirroring
     }
   };
 }
 
-/* -------------------------------------------------------
-   SEGA MASTER SYSTEM PARSER
-------------------------------------------------------- */
+/* ---------------- MASTER SYSTEM PARSER ---------------- */
 
-function parseSMS(bytes, name) {
-  if (bytes.length < 8192) {
-    throw new Error("Master System ROM is too small.");
-  }
+function parseSMS(bytes,fileName) {
+  if (bytes.length < 1) throw new Error("Empty ROM file.");
 
-  // Standard Sega ROM header positions.
-  const headerOffsets = [0x7FF0, 0x3FF0, 0x1FF0];
-
+  // A Master System header is optional. Common header locations:
+  // 0x7FF0, 0x3FF0, and 0x1FF0.
+  const headerOffsets = [0x7FF0,0x3FF0,0x1FF0];
   let headerOffset = -1;
 
   for (const offset of headerOffsets) {
-    if (
-      offset + 16 <= bytes.length &&
-      bytes[offset] === 0x54 &&
-      bytes[offset + 1] === 0x4D &&
-      bytes[offset + 2] === 0x52 &&
-      bytes[offset + 3] === 0x20 &&
-      bytes[offset + 4] === 0x53 &&
-      bytes[offset + 5] === 0x45 &&
-      bytes[offset + 6] === 0x47 &&
-      bytes[offset + 7] === 0x41
-    ) {
+    if (offset + 16 <= bytes.length &&
+        bytes[offset] === 0x54 &&
+        bytes[offset+1] === 0x4D &&
+        bytes[offset+2] === 0x52) {
       headerOffset = offset;
       break;
     }
   }
 
-  let region = "Unknown";
-  let declaredSize = "Unknown";
   let productCode = "Unknown";
+  let region = "Unknown";
+  let checksum = "Unknown";
+  let declaredSize = "Unknown";
 
-  if (headerOffset !== -1) {
-    const regionCode = bytes[headerOffset + 15] >> 4;
-    const sizeCode = bytes[headerOffset + 15] & 0x0F;
+  if (headerOffset >= 0) {
+    const h = headerOffset;
+    const regionCode = bytes[h+15] >> 4;
+    const sizeCode = bytes[h+15] & 0x0F;
 
     const regions = {
-      3: "SMS Japan",
-      4: "SMS Export",
-      5: "Game Gear Japan",
-      6: "Game Gear Export",
-      7: "Game Gear International"
+      3:"SMS Japan",4:"SMS Export",
+      5:"Game Gear Japan",6:"Game Gear Export",
+      7:"Game Gear International"
     };
-
     const sizes = {
-      0xA: "8 KB",
-      0xB: "16 KB",
-      0xC: "32 KB",
-      0xD: "48 KB",
-      0xE: "64 KB",
-      0xF: "128 KB",
-      0x0: "256 KB",
-      0x1: "512 KB",
-      0x2: "1 MB",
-      0x3: "2 MB",
-      0x4: "4 MB",
-      0x5: "8 MB"
+      0xA:"8 KB",0xB:"16 KB",0xC:"32 KB",
+      0xD:"48 KB",0xE:"64 KB",0xF:"128 KB",
+      0x0:"256 KB",0x1:"512 KB",0x2:"1 MB"
     };
 
-    region = regions[regionCode] || "Unknown";
+    region = regions[regionCode] || "Region code " + regionCode;
     declaredSize = sizes[sizeCode] || "Unknown";
-
-    productCode =
-      ((bytes[headerOffset + 12] & 0x0F) << 8) |
-      bytes[headerOffset + 13];
-
-    productCode = productCode.toString(16).toUpperCase();
+    checksum = (bytes[h+10] | (bytes[h+11] << 8)).toString(16).toUpperCase();
+    const p0 = bytes[h+12] & 0x0F;
+    const p1 = bytes[h+13];
+    const p2 = bytes[h+14] & 0x0F;
+    productCode = [p2,p1,p0].map(v => v.toString(16)).join("").toUpperCase();
   }
 
+  // Most SMS cartridges contain ROM data without a header.
+  // Some dumps include a 512-byte copier header.
+  let romData = bytes;
+  if (bytes.length > 512 && (bytes.length - 512) % 1024 === 0) {
+    romData = bytes.slice(512);
+  }
+
+  if (!romData.length) throw new Error("No Master System ROM data found.");
+
+  // SMS uses 4bpp planar tiles: four 8-bit bitplanes per row.
+  // Each tile occupies 32 bytes.
+  const graphicsData = romData.slice(0,Math.min(romData.length,8192));
+
   return {
-    system: "Sega Master System",
-    name,
-    cpu: "Z80",
-    mapper: headerOffset === -1
-      ? "No Sega header"
-      : "Sega header detected",
-    prgData: bytes.slice(),
-    graphicsData: new Uint8Array(0),
-    graphicsName: "Tile data inside ROM",
-    resetVector: 0x0000,
-
-    registers: {
-      A: 0,
-      F: 0,
-      B: 0,
-      C: 0,
-      D: 0,
-      E: 0,
-      H: 0,
-      L: 0,
-      SP: 0xDFF0,
-      PC: 0
-    },
-
-    metadata: {
-      region,
-      declaredSize,
-      productCode,
-      headerOffset
-    }
+    system:"Sega Master System",
+    format:headerOffset >= 0 ? "SMS ROM (header found)" : "SMS ROM (headerless)",
+    name:safeName(fileName),
+    mapper:"Sega mapper",
+    submapper:0,
+    prgData:romData,
+    graphicsData,
+    resetVector:0x0000,
+    mirroring:"N/A",
+    extraInfo:region + " / " + declaredSize,
+    metadata:{headerOffset,region,productCode,checksum,declaredSize}
   };
 }
 
-/* -------------------------------------------------------
-   LOAD ROM
-------------------------------------------------------- */
+/* ---------------- GRAPHICS PREVIEW ---------------- */
 
-async function handleFile(file) {
-  try {
-    resetLog();
-
-    if (!/\.(nes|sms)$/i.test(file.name)) {
-      throw new Error("Choose a .nes or .sms file.");
-    }
-
-    const bytes = new Uint8Array(await file.arrayBuffer());
-
-    const selectedSystem =
-      document.getElementById("systemSelect").value;
-
-    let system = selectedSystem;
-
-    if (system === "auto") {
-      if (
-        bytes.length >= 4 &&
-        bytes[0] === 0x4E &&
-        bytes[1] === 0x45 &&
-        bytes[2] === 0x53 &&
-        bytes[3] === 0x1A
-      ) {
-        system = "nes";
-      } else if (/\.sms$/i.test(file.name)) {
-        system = "sms";
-      } else {
-        throw new Error(
-          "Could not detect the console. Select a system manually."
-        );
-      }
-    }
-
-    const name = file.name.replace(/\.(nes|sms)$/i, "");
-
-    if (system === "nes") {
-      parsedRom = parseNES(bytes, name);
-    } else {
-      parsedRom = parseSMS(bytes, name);
-    }
-
-    updateStats();
-
-    document.getElementById("stats").classList.remove("hidden");
-    document.getElementById("previewWrap").style.display = "flex";
-
-    const showChr = parsedRom.system === "NES";
-
-    document.getElementById("chrPreview")
-      .classList.toggle("hidden", !showChr);
-
-    if (showChr) {
-      renderChrBank(parsedRom.graphicsData);
-    }
-
-    log(
-      "Loaded " + file.name +
-      " | " + parsedRom.system +
-      " | " + formatBytes(bytes.length)
-    );
-
-    log("CPU: " + parsedRom.cpu);
-    log("ROM data successfully parsed.");
-
-  } catch (error) {
-    parsedRom = null;
-    document.getElementById("previewWrap").style.display = "none";
-    document.getElementById("stats").classList.add("hidden");
-    alert(error.message);
-    log("ERROR: " + error.message);
-  }
-}
-
-function updateStats() {
-  document.getElementById("statSystem").textContent =
-    parsedRom.system;
-
-  document.getElementById("statSize").textContent =
-    formatBytes(parsedRom.prgData.length);
-
-  document.getElementById("statCPU").textContent =
-    parsedRom.cpu;
-
-  document.getElementById("statMapper").textContent =
-    parsedRom.mapper;
-
-  document.getElementById("statGraphics").textContent =
-    parsedRom.graphicsName;
-}
-
-/* -------------------------------------------------------
-   NES CHR RENDERER
-------------------------------------------------------- */
-
-function renderChrBank(chrData) {
-  const image = ctx.createImageData(128, 128);
-
+function renderGraphics(rom) {
+  const image = ctx.createImageData(128,128);
   const palette = [
-    [15,23,42,255],
-    [100,116,139,255],
-    [203,213,225,255],
-    [248,250,252,255]
+    [0,0,0,255],
+    [85,85,85,255],
+    [170,170,170,255],
+    [255,255,255,255]
   ];
 
-  for (let tile = 0; tile < 64; tile++) {
-    const tileX = (tile % 8) * 8;
-    const tileY = Math.floor(tile / 8) * 8;
-    const tileOffset = tile * 16;
+  for (let i=0;i<image.data.length;i+=4) {
+    image.data[i]=0;
+    image.data[i+1]=0;
+    image.data[i+2]=0;
+    image.data[i+3]=255;
+  }
 
-    for (let row = 0; row < 8; row++) {
-      const plane0 = chrData[tileOffset + row] || 0;
-      const plane1 = chrData[tileOffset + row + 8] || 0;
+  if (rom.system === "NES") {
+    const data = rom.graphicsData;
+    const tileCount = Math.min(256,Math.floor(data.length/16));
 
-      for (let col = 0; col < 8; col++) {
-        const bit = 7 - col;
+    for (let tile=0;tile<tileCount;tile++) {
+      const tx=(tile%16)*8;
+      const ty=Math.floor(tile/16)*8;
+      const base=tile*16;
 
-        const colorIndex =
-          (((plane1 >> bit) & 1) << 1) |
-          ((plane0 >> bit) & 1);
+      for (let y=0;y<8;y++) {
+        const p0=data[base+y] || 0;
+        const p1=data[base+y+8] || 0;
 
-        const pixel =
-          ((tileY + row) * 128 + tileX + col) * 4;
+        for (let x=0;x<8;x++) {
+          const bit=7-x;
+          const index=((p1>>bit)&1)*2+((p0>>bit)&1);
+          const color=palette[index];
+          const pos=((ty+y)*128+(tx+x))*4;
+          image.data.set(color,pos);
+        }
+      }
+    }
+  } else {
+    const data=rom.graphicsData;
+    const tileCount=Math.min(64,Math.floor(data.length/32));
+    const smsPalette=[
+      [0,0,0,255],[0,0,0,255],
+      [0,0,0,255],[0,0,0,255],
+      [0,0,0,255],[85,85,85,255],
+      [170,170,170,255],[255,255,255,255],
+      [0,0,0,255],[0,0,0,255],
+      [0,0,0,255],[0,0,0,255],
+      [0,0,0,255],[85,85,85,255],
+      [170,170,170,255],[255,255,255,255]
+    ];
 
-        const color = palette[colorIndex];
+    for (let tile=0;tile<tileCount;tile++) {
+      const tx=(tile%8)*8;
+      const ty=Math.floor(tile/8)*8;
+      const base=tile*32;
 
-        image.data[pixel] = color[0];
-        image.data[pixel + 1] = color[1];
-        image.data[pixel + 2] = color[2];
-        image.data[pixel + 3] = color[3];
+      for (let y=0;y<8;y++) {
+        for (let x=0;x<8;x++) {
+          const bit=7-x;
+          let value=0;
+          for (let plane=0;plane<4;plane++) {
+            value |= ((data[base+y*4+plane] >> bit)&1) << plane;
+          }
+          const color=smsPalette[value];
+          const pos=((ty+y)*128+(tx+x))*4;
+          image.data.set(color,pos);
+        }
       }
     }
   }
 
-  ctx.putImageData(image, 0, 0);
+  ctx.putImageData(image,0,0);
 }
 
-/* -------------------------------------------------------
-   SCRATCH ASSET HELPERS
-------------------------------------------------------- */
+/* ---------------- SCRATCH PROJECT BUILDING ---------------- */
 
-function createBlankSvg() {
+function blankSvg() {
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" ' +
-    'width="480" height="360" viewBox="0 0 480 360">' +
-    '<rect width="480" height="360" fill="#000000"/>' +
-    '</svg>';
-
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">' +
+    '<rect width="480" height="360" fill="#000000"/></svg>';
   return new TextEncoder().encode(svg);
 }
 
-async function canvasToPngBytes(canvas) {
-  const blob = await new Promise(resolve =>
-    canvas.toBlob(resolve, "image/png")
-  );
-
-  if (!blob) throw new Error("Could not create PNG asset.");
-
+async function canvasPngBytes() {
+  const blob=await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+  if (!blob) throw new Error("Could not create graphics preview image.");
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-/* -------------------------------------------------------
-   SCRATCH BLOCK HELPERS
-------------------------------------------------------- */
-
-function makeBlock(opcode, next, parent, inputs = {}, fields = {},
-                   topLevel = false) {
-  const block = {
-    opcode,
-    next,
-    parent,
-    inputs,
-    fields,
-    shadow: false,
-    topLevel
+function makeBlock(opcode,next,parent,inputs={},fields={},topLevel=false) {
+  const block={
+    opcode,next,parent,inputs,fields,
+    shadow:false,topLevel
   };
-
   if (topLevel) {
-    block.x = 40;
-    block.y = 40;
+    block.x=40;
+    block.y=40;
   }
-
   return block;
 }
 
-/* -------------------------------------------------------
-   SCRATCH PROJECT GENERATOR
-------------------------------------------------------- */
+function makeProject(rom,mode,stageMd5,graphicsMd5,prgValues,graphicsValues) {
+  const isNES=rom.system==="NES";
+  const pcStart=rom.resetVector;
+  const cpuName=isNES?"6502":"Z80";
+  const cycleStep=isNES?2:4;
+  const listName=isNES?"PRG_ROM":"CARTRIDGE_ROM";
 
-function createProject(mode, romAsset, romHash) {
-  const isNES = parsedRom.system === "NES";
-  const cpu = parsedRom.cpu;
-
-  const registers = parsedRom.registers;
-  const startPC = parsedRom.resetVector;
-
-  const variables = {};
-
-  const variableIds = {};
-
-  for (const [name, value] of Object.entries(registers)) {
-    const id = "var_" + name.toLowerCase();
-
-    variableIds[name] = id;
-    variables[id] = [name, value];
-  }
-
-  variables.var_opcode = ["OPCODE", 0];
-  variables.var_cycles = ["CYCLES", 0];
-
-  const romList = Array.from(parsedRom.prgData);
-
-  const stageSvg = romAsset.stageHash;
-
-  const stage = {
-    isStage: true,
-    name: "Stage",
-    variables: {},
-    lists: {
-      list_rom: ["ROM_DATA", mode === "emu" ? romList : []]
+  const stage={
+    isStage:true,
+    name:"Stage",
+    variables:{
+      var_pc:["PC",pcStart],
+      var_opcode:["OPCODE",0],
+      var_cycles:["CYCLES",0],
+      var_system:["SYSTEM",rom.system]
     },
-    broadcasts: {},
-    blocks: {},
-    comments: {},
-    currentCostume: 0,
-    costumes: [{
-      name: "Blank",
-      dataFormat: "svg",
-      assetId: stageSvg,
-      md5ext: stageSvg + ".svg",
-      rotationCenterX: 240,
-      rotationCenterY: 180
+    lists:{
+      list_rom:[listName,mode==="emu"?prgValues:[]],
+      list_graphics:["GRAPHICS_DATA",graphicsValues]
+    },
+    broadcasts:{},
+    blocks:{},
+    comments:{},
+    currentCostume:0,
+    costumes:[{
+      name:"Console_Screen",
+      dataFormat:"svg",
+      assetId:stageMd5,
+      md5ext:stageMd5+".svg",
+      rotationCenterX:240,
+      rotationCenterY:180
     }],
-    sounds: [],
-    volume: 100,
-    layerOrder: 0,
-    tempo: 60,
-    videoTransparency: 50,
-    videoState: "on",
-    textToSpeechLanguage: null
+    sounds:[],
+    volume:100,
+    layerOrder:0,
+    tempo:60,
+    videoTransparency:50,
+    videoState:"on",
+    textToSpeechLanguage:null
   };
 
-  const blocks = {};
+  const blocks={};
 
-  const registerName = "PC";
-  const pcId = variableIds[registerName];
-
-  if (mode === "emu") {
-    blocks.blk_flag = makeBlock(
-      "event_whenflagclicked",
-      "blk_reset",
-      null,
-      {},
-      {},
-      true
+  if (mode==="emu") {
+    blocks.blk_flag=makeBlock(
+      "event_whenflagclicked","blk_reset",null,{}, {},true
     );
 
-    blocks.blk_reset = makeBlock(
-      "data_setvariableto",
-      "blk_forever",
-      "blk_flag",
+    blocks.blk_reset=makeBlock(
+      "data_setvariableto","blk_forever","blk_flag",
+      {VALUE:[1,[4,String(pcStart)]]},
+      {VARIABLE:["PC","var_pc"]}
+    );
+
+    blocks.blk_forever=makeBlock(
+      "control_forever",null,"blk_reset",
+      {SUBSTACK:[2,"blk_fetch"]}
+    );
+
+    blocks.blk_fetch=makeBlock(
+      "data_setvariableto","blk_pc_increment","blk_forever",
+      {VALUE:[3,"blk_rom_item",[4,"0"]]},
+      {VARIABLE:["OPCODE","var_opcode"]}
+    );
+
+    blocks.blk_rom_item=makeBlock(
+      "data_itemoflist",null,"blk_fetch",
+      {INDEX:[3,"blk_index",[4,"1"]]},
+      {LIST:[listName,"list_rom"]}
+    );
+
+    blocks.blk_index=makeBlock(
+      "operator_add",null,"blk_rom_item",
       {
-        VALUE: [1, [4, String(startPC)]]
-      },
-      {
-        VARIABLE: ["PC", pcId]
+        NUM1:[3,"blk_mod",[4,"0"]],
+        NUM2:[1,[4,"1"]]
       }
     );
 
-    blocks.blk_forever = makeBlock(
-      "control_forever",
-      null,
-      "blk_reset",
+    blocks.blk_mod=makeBlock(
+      "operator_mod",null,"blk_index",
       {
-        SUBSTACK: [2, "blk_fetch"]
+        NUM1:[3,[12,"PC","var_pc"],[4,"0"]],
+        NUM2:[1,[4,String(Math.max(1,prgValues.length))]]
       }
     );
 
-    blocks.blk_fetch = makeBlock(
-      "data_setvariableto",
-      "blk_inc_pc",
-      "blk_forever",
-      {
-        VALUE: [3, "blk_item", [4, "0"]]
-      },
-      {
-        VARIABLE: ["OPCODE", "var_opcode"]
-      }
+    blocks.blk_pc_increment=makeBlock(
+      "data_changevariableby","blk_cycle_increment","blk_fetch",
+      {VALUE:[1,[4,"1"]]},
+      {VARIABLE:["PC","var_pc"]}
     );
 
-    blocks.blk_item = makeBlock(
-      "data_itemoflist",
-      null,
-      "blk_fetch",
-      {
-        INDEX: [3, "blk_index", [4, "1"]]
-      },
-      {
-        LIST: ["ROM_DATA", "list_rom"]
-      }
+    blocks.blk_cycle_increment=makeBlock(
+      "data_changevariableby",null,"blk_pc_increment",
+      {VALUE:[1,[4,String(cycleStep)]]},
+      {VARIABLE:["CYCLES","var_cycles"]}
     );
-
-    blocks.blk_index = makeBlock(
-      "operator_add",
-      null,
-      "blk_item",
-      {
-        NUM1: [3, "blk_mod", [4, "0"]],
-        NUM2: [1, [4, "1"]]
-      }
-    );
-
-    blocks.blk_mod = makeBlock(
-      "operator_mod",
-      null,
-      "blk_index",
-      {
-        NUM1: [3, [12, "PC", pcId], [4, "0"]],
-        NUM2: [1, [4, String(romList.length)]]
-      }
-    );
-
-    blocks.blk_inc_pc = makeBlock(
-      "data_changevariableby",
-      "blk_cycles",
-      "blk_fetch",
-      {
-        VALUE: [1, [4, "1"]]
-      },
-      {
-        VARIABLE: ["PC", pcId]
-      }
-    );
-
-    blocks.blk_cycles = makeBlock(
-      "data_changevariableby",
-      null,
-      "blk_inc_pc",
-      {
-        VALUE: [1, [4, isNES ? "2" : "4"]]
-      },
-      {
-        VARIABLE: ["CYCLES", "var_cycles"]
-      }
+  } else {
+    blocks.blk_flag=makeBlock(
+      "event_whenflagclicked",null,null,{}, {},true
     );
   }
 
-  const sprite = {
-    isStage: false,
-    name: parsedRom.name + "_Core",
-    variables,
-    lists: {},
-    broadcasts: {},
+  const sprite={
+    isStage:false,
+    name:rom.name+"_Core",
+    variables:{},
+    lists:{},
+    broadcasts:{},
     blocks,
-    comments: {
-      cmt_info: {
-        blockId: mode === "emu" ? "blk_flag" : null,
-        x: 350,
-        y: 40,
-        width: 350,
-        height: 220,
-        minimized: false,
+    comments:{
+      cmt_info:{
+        blockId:"blk_flag",
+        x:340,y:40,width:330,height:210,
+        minimized:false,
         text:
-          "ROM: " + parsedRom.name +
-          "\nSystem: " + parsedRom.system +
-          "\nCPU: " + cpu +
-          "\nROM Size: " + formatBytes(romList.length) +
-          "\nStart PC: $" +
-          startPC.toString(16).toUpperCase().padStart(4, "0") +
-          "\n\nThis project contains ROM data and an instruction-fetch harness." +
-          "\nIt is not a complete console emulator."
+          "ROM: "+rom.name+
+          "\nConsole: "+rom.system+
+          "\nFormat: "+rom.format+
+          "\nCPU: "+cpuName+
+          "\nMapper: "+rom.mapper+
+          "\nPRG bytes: "+rom.prgData.length+
+          "\nGraphics bytes: "+rom.graphicsData.length+
+          "\n\nThis is a CPU fetch harness, not a full emulator."
       }
     },
-    currentCostume: 0,
-    costumes: [{
-      name: "ROM_Graphics",
-      bitmapResolution: 1,
-      dataFormat: "png",
-      assetId: romHash,
-      md5ext: romHash + ".png",
-      rotationCenterX: 64,
-      rotationCenterY: 64
+    currentCostume:0,
+    costumes:[{
+      name:"Graphics_Preview",
+      bitmapResolution:1,
+      dataFormat:"png",
+      assetId:graphicsMd5,
+      md5ext:graphicsMd5+".png",
+      rotationCenterX:64,
+      rotationCenterY:64
     }],
-    sounds: [],
-    volume: 100,
-    layerOrder: 1,
-    visible: true,
-    x: 0,
-    y: 0,
-    size: 100,
-    direction: 90,
-    draggable: false,
-    rotationStyle: "all around"
+    sounds:[],
+    volume:100,
+    layerOrder:1,
+    visible:true,
+    x:0,y:0,size:100,direction:90,
+    draggable:false,
+    rotationStyle:"all around"
   };
 
-  const monitors = [];
-
-  for (const [name, id] of Object.entries(variableIds)) {
-    monitors.push({
-      id,
-      mode: "default",
-      opcode: "data_variable",
-      params: { VARIABLE: name },
-      spriteName: parsedRom.name + "_Core",
-      value: registers[name],
-      width: 0,
-      height: 0,
-      x: 5,
-      y: 5 + monitors.length * 25,
-      visible: true
-    });
-  }
-
-  if (mode === "emu") {
-    monitors.push({
-      id: "var_opcode",
-      mode: "default",
-      opcode: "data_variable",
-      params: { VARIABLE: "OPCODE" },
-      spriteName: parsedRom.name + "_Core",
-      value: 0,
-      width: 0,
-      height: 0,
-      x: 5,
-      y: 5 + monitors.length * 25,
-      visible: true
-    });
-  }
+  const monitors=mode==="emu"?[
+    {
+      id:"var_pc",mode:"default",opcode:"data_variable",
+      params:{VARIABLE:"PC"},spriteName:null,
+      value:pcStart,width:0,height:0,x:5,y:5,visible:true
+    },
+    {
+      id:"var_opcode",mode:"default",opcode:"data_variable",
+      params:{VARIABLE:"OPCODE"},spriteName:null,
+      value:0,width:0,height:0,x:5,y:32,visible:true
+    },
+    {
+      id:"var_cycles",mode:"default",opcode:"data_variable",
+      params:{VARIABLE:"CYCLES"},spriteName:null,
+      value:0,width:0,height:0,x:5,y:59,visible:true
+    }
+  ]:[];
 
   return {
-    targets: [stage, sprite],
+    targets:[stage,sprite],
     monitors,
-    extensions: [],
-    meta: {
-      semver: "3.0.0",
-      vm: "0.2.0",
-      agent: "8Bit-ROM-to-SB3/2.0"
+    extensions:[],
+    meta:{
+      semver:"3.0.0",
+      vm:"0.2.0",
+      agent:"Console-ROM-to-Scratch-Converter/2.0"
     }
   };
 }
 
-/* -------------------------------------------------------
-   EXPORT
-------------------------------------------------------- */
+$("buildBtn").addEventListener("click",async()=>{
+  if (!parsedRom) return;
 
-document.getElementById("buildBtn")
-  .addEventListener("click", async () => {
+  if (typeof JSZip==="undefined") {
+    log("ERROR: JSZip failed to load. Check your internet connection.");
+    return;
+  }
 
-  const button = document.getElementById("buildBtn");
+  const button=$("buildBtn");
+  button.disabled=true;
 
   try {
-    if (!parsedRom) {
-      throw new Error("Load a ROM first.");
-    }
+    const mode=$("modeSelect").value;
+    log("Building Scratch project...");
 
-    if (typeof JSZip === "undefined") {
-      throw new Error("JSZip failed to load. Check your internet connection.");
-    }
+    const zip=new JSZip();
+    const stageBytes=blankSvg();
+    const stageMd5=md5(stageBytes);
+    const graphicsBytes=await canvasPngBytes();
+    const graphicsMd5=md5(graphicsBytes);
 
-    button.disabled = true;
-    resetLog();
+    zip.file(stageMd5+".svg",stageBytes);
+    zip.file(graphicsMd5+".png",graphicsBytes);
 
-    const mode = document.getElementById("modeSelect").value;
+    const prgValues=Array.from(parsedRom.prgData);
+    const graphicsValues=Array.from(parsedRom.graphicsData);
 
-    log("Preparing Scratch project...");
-    log("System: " + parsedRom.system);
-    log("CPU: " + parsedRom.cpu);
-
-    const zip = new JSZip();
-
-    const stageBytes = createBlankSvg();
-    const stageHash = md5(stageBytes);
-
-    zip.file(stageHash + ".svg", stageBytes);
-
-    let graphicsBytes;
-
-    if (parsedRom.system === "NES") {
-      graphicsBytes = await canvasToPngBytes(chrCanvas);
-    } else {
-      // Transparent/blank graphics asset for SMS.
-      const blankCanvas = document.createElement("canvas");
-      blankCanvas.width = 128;
-      blankCanvas.height = 128;
-
-      graphicsBytes = await canvasToPngBytes(blankCanvas);
-    }
-
-    const graphicsHash = md5(graphicsBytes);
-
-    zip.file(graphicsHash + ".png", graphicsBytes);
-
-    log("Assets packaged.");
-
-    const project = createProject(
-      mode,
-      { stageHash },
-      graphicsHash
+    log("Preparing ROM data lists...");
+    const project=makeProject(
+      parsedRom,mode,stageMd5,graphicsMd5,
+      prgValues,graphicsValues
     );
 
-    zip.file("project.json", JSON.stringify(project));
+    zip.file("project.json",JSON.stringify(project));
 
-    log("Building .sb3 archive...");
-
-    const blob = await zip.generateAsync({
-      type: "blob",
-      compression: "DEFLATE",
-      compressionOptions: { level: 6 }
+    log("Compressing .sb3 archive...");
+    const blob=await zip.generateAsync({
+      type:"blob",
+      compression:"DEFLATE",
+      compressionOptions:{level:6}
     });
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = parsedRom.name + ".sb3";
-
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download=parsedRom.name+".sb3";
     document.body.appendChild(link);
     link.click();
     link.remove();
 
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
 
-    log("SUCCESS!");
-    log("Exported " + parsedRom.name + ".sb3");
-    log("Archive size: " + formatBytes(blob.size));
-
-  } catch (error) {
+    log("Export complete: "+parsedRom.name+".sb3");
+    log("Archive size: "+formatBytes(blob.size));
+    log("Project mode: "+mode);
+  } catch(error) {
+    log("BUILD ERROR: "+error.message);
     console.error(error);
-    log("BUILD ERROR: " + error.message);
-    alert(error.message);
   } finally {
-    button.disabled = false;
+    button.disabled=false;
   }
 });
-
 </script>
 </body>
 </html>
